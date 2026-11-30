@@ -4,7 +4,7 @@
 
 **Converta pacotes `.deb` e `.rpm` em AppImage num único arquivo, pronto para qualquer distribuição Linux.**
 
-Conversão automática, dependências resolvidas, atalhos no menu e atualizações sem dor de cabeça.
+Conversão automática, dependências resolvidas, atalhos no menu e atualizações sem criar cópias.
 
 <br>
 
@@ -17,9 +17,9 @@ Conversão automática, dependências resolvidas, atalhos no menu e atualizaçõ
 
 ## 🎯 Por que ele existe
 
-Muitos programas para Linux (como Discord e clientes de ChatGPT) só são distribuídos em `.deb` ou `.rpm`. Quem usa distros como **Solus**, Arch ou Void acaba ficando sem um caminho simples para instalar esses apps.
+Muitos programas para Linux (como Discord e clientes de ChatGPT) só são distribuídos em `.deb` (Debian, Ubuntu, Mint) ou `.rpm` (Fedora, openSUSE). Quem usa outras distros, como **Solus**, Arch ou Void, fica sem um jeito simples de instalar.
 
-O **AppImage** resolve isso com um arquivo único, sem exigir instalação de sistema nem senha de root. Fazer isso manualmente—caçando `.so`, montando estrutura, ajustando `.desktop` e repetindo tudo a cada versão nova—é trabalhoso. O **Nanã Builder** automatiza esse fluxo do início ao fim.
+O **AppImage** resolve isso: um arquivo único, que não precisa de instalação nem de senha de administrador e roda em qualquer distro. Mas transformar um `.deb` em AppImage na mão dá trabalho: é preciso descobrir as bibliotecas que faltam, montar a estrutura, criar o atalho e repetir tudo a cada atualização. O **Nanã Builder** faz isso sozinho.
 
 ---
 
@@ -27,112 +27,58 @@ O **AppImage** resolve isso com um arquivo único, sem exigir instalação de si
 
 | Recurso | O que faz |
 |---|---|
-| 🖱️ **Arrastar e soltar** | Solte arquivos `.deb` e `.rpm` direto na janela ou escolha pelo seletor |
-| 📦 **Dependências automáticas** | Baixa e resolve dependências com base no **Ubuntu 22.04** |
-| 🎛️ **Três escolhas ao finalizar** | **Instalar** (`~/.nana-apps` + menu + ícone), **Salvar…** (pasta escolhida sem cópias) ou **Cancelar** |
-| 🔄 **Atualizações automáticas** | Verifica novas versões na origem, reconverte e substitui no mesmo local sem duplicar |
-| 🧩 **Meus apps** | Gerencie apps instalados: abrir, atualizar e desinstalar (com opção de limpar dados) |
-| 📚 **Apps convertidos** | Histórico completo do que já foi gerado, instalado ou salvo |
-| 🧹 **Desinstalar o Nanã** | Remove o programa e os arquivos criados, exibindo cada pasta antes de apagar |
-| 💬 **Frases na tela** | Frases exibidas na tela inicial e durante o processo de conversão |
-| 🎨 **Visual escuro temático** | Interface escura inspirada nas cores do ícone: preto, lilás, roxo e dourado |
-| 💻 **Suporte a terminal** | Execute conversões e checagens diretamente via CLI |
+| 🖱️ **Arrastar e soltar** | Solte arquivos `.deb` e `.rpm` direto na janela ou escolha pelo botão |
+| 📦 **Dependências automáticas** | Baixa e resolve dependências diretamente do repositório do **Ubuntu 22.04** |
+| 🎛️ **Três opções ao finalizar** | **Instalar** (`~/.nana-apps` + menu + ícone), **Salvar…** (pasta escolhida sem cópias) ou **Cancelar** |
+| 🔄 **Atualizações automáticas** | Baixa a nova versão, reconverte e substitui o arquivo antigo sem criar cópias |
+| 🧩 **Meus apps** | Gerencie apps instalados: abrir, atualizar e desinstalar (com opção de apagar dados) |
+| 📚 **Apps convertidos** | Lista tudo o que o Nanã já gerou, instalado ou só salvo |
+| 📌 **Auto-instalação do Nanã** | Ao abrir o AppImage baixado, um botão instala o próprio Nanã no menu (e some depois) |
+| 🧹 **Desinstalar o Nanã** | Remove o Nanã e tudo o que ele criou, mostrando antes cada pasta que será apagada |
+| 💬 **Frases na tela** | Frases que vão passando na tela inicial e durante a conversão |
+| 🎨 **Visual escuro temático** | Interface escura nas cores do ícone: preto, lilás, roxo e dourado |
+| 💻 **Suporte a terminal** | Execute conversões e verificações via CLI |
 
 ---
 
 ## ⚙️ Como funciona
 
-A conversão acontece em **5 etapas** acompanhadas por barra de progresso na tela, **sem tocar no gerenciador de pacotes do sistema** (`eopkg`, `apt`, `dnf`) e **sem pedir senha**:
+A conversão acontece numa **pasta temporária** em **5 etapas** com barra de progresso na tela. Nada é instalado no sistema antes da sua escolha, sem usar `eopkg`, `apt` nem `dnf`, e **sem pedir senha**:
 
-1. **Abrindo o pacote.** Lê `.deb` e `.rpm` em Python puro (sem depender de `dpkg` ou `rpm`), extraindo nome, versão, descrição e dependências declaradas.
-2. **Resolvendo dependências.** Busca dependências no **Ubuntu 22.04** (para manter compatibilidade com distros de 2022 em diante), inspeciona binários **ELF** em busca de bibliotecas `.so` faltantes e ignora o que já pertence à base do sistema (como `glibc`, drivers OpenGL, X11/Wayland, áudio, GTK e GLib).
-3. **Montando a estrutura do AppImage.** Gera o `AppRun`, cria o arquivo `.desktop`, seleciona o ícone de maior resolução e aplica ajustes específicos quando o pacote é **Electron** (como Discord, Obsidian e VS Code).
-4. **Verificando bibliotecas.** Confere se restou alguma dependência ausente e informa o que foi encontrado.
-5. **Gerando o AppImage.** Empacota o resultado final usando o `appimagetool` já incluído no Nanã Builder.
+1. **Abrindo o pacote.** O `.deb` ou `.rpm` é aberto em Python puro, sem `dpkg` nem `rpm`, lendo nome, versão, descrição e dependências em qualquer distro.
+2. **Resolvendo dependências.** Baixa as dependências declaradas do **Ubuntu 22.04** (garantindo compatibilidade com distros de 2022 em diante), examina binários **ELF** para achar bibliotecas `.so` faltantes no índice oficial do Ubuntu (ou no sistema, em último caso) e deixa de fora o que toda distro já tem (`glibc`, OpenGL, X11/Wayland, áudio, GTK e GLib).
+3. **Montando a estrutura do AppImage.** Cria o lançador (`AppRun`), o atalho (`.desktop`), escolhe o ícone de maior resolução e aplica ajustes específicos em apps **Electron** (Discord, Obsidian, VS Code).
+4. **Verificando bibliotecas.** Confere se ficou faltando alguma biblioteca e avisa quais.
+5. **Gerando o AppImage.** Gera o arquivo final com o `appimagetool`, que já vem embutido no Nanã.
 
 ---
 
 ## 🔄 Como as atualizações funcionam
 
-Programas convertidos nem sempre têm auto-atualizador próprio. O Nanã Builder registra a origem de cada app e consulta essa fonte periodicamente:
+Programas convertidos não trazem um sistema de atualização próprio. O Nanã guarda de onde cada app veio e consulta essa fonte de tempos em tempos:
 
-| Fonte | Exemplo | Como é identificada |
+| Fonte | Exemplo | Como o Nanã descobre |
 |---|---|---|
-| 🔗 **Link direto** | Discord | Catálogo de apps com URL fixa da versão mais recente |
-| 🐙 **GitHub Releases** | Clientes de ChatGPT, Obsidian | A partir do campo *Homepage* do pacote |
-| 📥 **Repositório APT** | Apps que declaram repositório próprio | Pelo endereço de repositório presente no pacote |
+| 🔗 **Link direto** | Discord | Lista de apps conhecidos com link fixo para a última versão |
+| 🐙 **GitHub Releases** | Clientes de ChatGPT, Obsidian | Pelo campo *Homepage* do pacote |
+| 📥 **Repositório APT** | Apps com repositório próprio | Pelo endereço do repositório que vem dentro do pacote |
 
-Se a fonte não for detectada automaticamente, basta definir manualmente em **⋯ → Fonte de atualização…**. Quando há nova versão, o arquivo no destino (`~/.nana-apps` ou pasta escolhida) é substituído diretamente.
-
----
-
-## 📥 Como usar
-
-1. Baixe `Nana-Builder-x86_64.AppImage` na aba [Releases](https://github.com/Mendes-Cejota/nana-builder/releases)
-2. Clique com o botão direito → **Propriedades** → marque **Permitir execução como programa**
-3. Abra o app, arraste um `.deb` ou `.rpm` e escolha **Instalar**, **Salvar…** ou **Cancelar** 🚀
-
-### 📌 Integração com o menu (recomendado)
-
-Ao usar **Instalar** no Nanã Builder, o app já vai para `~/.nana-apps` com atalho e ícone no menu. Se preferir gerenciar AppImages manualmente com o [Gear Lever](https://github.com/mijorus/gearlever), você pode salvar na pasta de sua escolha e integrá-los por lá.
+Se não encontrar a fonte sozinho, basta colar o link em **⋯ → Fonte de atualização…**. Quando sai uma versão nova, o Nanã baixa, converte de novo e **substitui o arquivo no mesmo lugar** (`~/.nana-apps` ou pasta onde você salvou).
 
 ---
 
-## 🛠️ Tecnologias e estrutura
+## 🖥️ Funciona em qualquer ambiente gráfico
 
-**Tecnologias**
-- **Python 3** para a lógica e processamento de pacotes
-- **GTK4 + libadwaita** para a interface gráfica
-- **appimagetool** embarcado para empacotamento
-- **Repositório Ubuntu 22.04** para resolução de dependências
+O Nanã é feito em GTK4, mas **não depende do GNOME**. Ele roda no **GNOME, KDE Plasma, Budgie, XFCE, Cinnamon, MATE, Hyprland, Sway, i3** e outros, tanto no **Wayland** quanto no **X11**, mantendo sempre o mesmo visual escuro nas cores do Nanã.
 
-**Estrutura do código**
-
-| Caminho | Função |
-|---|---|
-| `nana/pkg.py` | Leitura e extração de pacotes `.deb` e `.rpm` |
-| `nana/elf.py` | Análise de dependências dinâmicas (`.so`) em binários ELF |
-| `nana/deps.py` | Resolução de dependências do Ubuntu 22.04 e filtros do sistema |
-| `nana/builder.py` | Montagem do AppDir e geração do `.AppImage` |
-| `nana/updates.py` | Detecção de fontes, verificação e aplicação de atualizações |
-| `nana/library.py` | Controle de apps instalados e convertidos |
-| `nana/integration.py` | Atalhos de menu, ícones, notificações e rotina de remoção |
-| `nana/settings.py` | Persistência das configurações do usuário |
-| `nana/ui/` | Janelas, componentes GTK4/libadwaita e tema escuro |
-| `data/` | Ícone, imagens e frases do projeto |
-| `build/build-appimage.sh` | Script de empacotamento do próprio Nanã Builder |
+Os AppImages gerados por ele também funcionam em qualquer ambiente gráfico.
 
 ---
 
-## 📂 Onde ficam os arquivos
+## 📥 Instalação
 
-| Caminho | Conteúdo |
-|---|---|
-| `~/.nana-apps` | Apps **instalados** (pasta oculta: use `Ctrl+H` no gerenciador de arquivos) |
-| Pasta escolhida | Apps **salvos** avulsos |
-| `~/.local/share/nana-builder` | Biblioteca de apps e ferramentas auxiliares |
-| `~/.cache/nana-builder` | Pacotes baixados e índices de cache (pode ser limpo sem perder apps) |
-| `~/.config/nana-builder` | Arquivos de configuração |
-
----
-
-## 🖥️ Requisitos
-
-O Nanã Builder utiliza Python e GTK4/libadwaita disponíveis na maioria das distros com ambiente GNOME/GTK. Caso falte algum pacote, o próprio app indica o que instalar:
-
-| Distribuição | Comando |
-|---|---|
-| **Solus** | `sudo eopkg it python-gobject libgtk-4 libadwaita zstd` |
-| **Ubuntu / Debian** | `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 zstd` |
-| **Fedora** | `sudo dnf install python3-gobject gtk4 libadwaita zstd` |
-| **Arch Linux** | `sudo pacman -S python-gobject gtk4 libadwaita zstd` |
-
----
-
-## ⌨️ Uso pelo terminal
-
-```bash
-./Nana-Builder-x86_64.AppImage                                   # abre a interface gráfica
-./Nana-Builder-x86_64.AppImage --convert app.deb --install       # converte e instala
-./Nana-Builder-x86_64.AppImage --convert app.deb --save ~/Apps   # converte e salva na pasta
-./Nana-Builder-x86_64.AppImage --check-updates                   # verifica atualizações
+1. Baixe o `Nana-Builder-x86_64.AppImage` na aba [Releases](https://github.com/Mendes-Cejota/nana-builder/releases).
+2. Dê permissão de execução e abra:
+   ```bash
+   chmod +x Nana-Builder-x86_64.AppImage
+   ./Nana-Builder-x86_64.AppImage
